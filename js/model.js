@@ -1,6 +1,6 @@
 // Regras de negócio. Tudo é calculado a partir dos registros da planilha (aba "O que o app calcula").
-import { addMonths, addDays, daysBetween, dateOf, parseISO, monthOf, todayISO, lastDayOfMonth, addMonthKey, round2, uid, normalize } from './util.js?v=88';
-import { SEED_CATEGORIES } from './schema.js?v=88';
+import { addMonths, addDays, daysBetween, dateOf, parseISO, monthOf, todayISO, lastDayOfMonth, addMonthKey, round2, uid, normalize } from './util.js?v=89';
+import { SEED_CATEGORIES } from './schema.js?v=89';
 
 export const AJUSTES = 'cat_ajustes';
 // Gasto que não se encaixa em nenhuma categoria: não exige orçado e não ensina palavras ao campo de lançamento.
@@ -204,15 +204,16 @@ export function resumoMes(S, mes) {
 }
 
 // ---------- Saldo, pendentes, fechamento ----------
-export function saldoAtual(S) {
+// Saldo de hoje. Confirmado com data futura (ex.: salário confirmado na véspera) só entra no dia dele.
+export function saldoAtual(S, hoje = todayISO()) {
   const base = Number(cfg(S, 'saldo_inicial')) || 0;
   const desde = cfg(S, 'data_saldo_inicial') || '0000-00-00';
   let s = base;
   S.get('Lancamentos').forEach(l => {
-    if (l.situacao === 'confirmado' && l.forma !== 'cartao' && l.data >= desde) s += sign(l) * l.valor;
+    if (l.situacao === 'confirmado' && l.forma !== 'cartao' && l.data >= desde && l.data <= hoje) s += sign(l) * l.valor;
   });
   S.get('Faturas').forEach(f => {
-    if (f.situacao === 'paga' && f.data_pagamento >= desde) s -= round2(faturaTotal(S, f.id) - pagoFatura(S, f.id));
+    if (f.situacao === 'paga' && f.data_pagamento >= desde && f.data_pagamento <= hoje) s -= round2(faturaTotal(S, f.id) - pagoFatura(S, f.id));
   });
   return round2(s);
 }
@@ -270,10 +271,12 @@ export function pendentes(S, hoje = todayISO(), { cartao = true } = {}) {
 export function fechamentoDetalhe(S, hoje = todayISO()) {
   const mes = monthOf(hoje);
   const fim = lastDayOfMonth(mes);
-  const saldo = saldoAtual(S);
+  const saldo = saldoAtual(S, hoje);
   let receber = 0, pagar = 0, faturas = 0, reservado = 0;
   S.get('Lancamentos').forEach(l => {
-    if (l.situacao !== 'previsto' || l.forma === 'cartao' || l.data > fim) return;
+    if (l.forma === 'cartao' || l.data > fim) return;
+    // Previstos do mês, e confirmados com data ainda por vir (ainda não estão no saldo de hoje).
+    if (l.situacao !== 'previsto' && !(l.situacao === 'confirmado' && l.data > hoje)) return;
     if (sign(l) > 0) receber += l.valor; else pagar += l.valor;
   });
   const vistos = new Set();
@@ -281,6 +284,7 @@ export function fechamentoDetalhe(S, hoje = todayISO()) {
     if (vistos.has(id)) return; vistos.add(id);
     const f = faturaInfoFromId(S, id);
     if (f && f.situacao !== 'paga' && f.data_vencimento <= fim) faturas += faturaTotal(S, id) - pagoFatura(S, id); // pago a mais que o lançado abate a estimativa (reservado)
+    else if (f && f.situacao === 'paga' && f.data_pagamento > hoje && f.data_pagamento <= fim) faturas += faturaTotal(S, id) - pagoFatura(S, id); // paga com data futura
   });
   categorias(S).forEach(c => {
     if (c.sistema) return;
@@ -292,14 +296,14 @@ export function fechamentoDetalhe(S, hoje = todayISO()) {
 }
 
 // Saldo na conta no fim de um dia já passado (ou hoje): parte do saldo atual e desfaz o que veio depois.
-export function saldoEm(S, data) {
+export function saldoEm(S, data, hoje = todayISO()) {
   const desde = cfg(S, 'data_saldo_inicial') || '0000-00-00';
-  let s = saldoAtual(S);
+  let s = saldoAtual(S, hoje);
   S.get('Lancamentos').forEach(l => {
-    if (l.situacao === 'confirmado' && l.forma !== 'cartao' && l.data >= desde && l.data > data) s -= sign(l) * l.valor;
+    if (l.situacao === 'confirmado' && l.forma !== 'cartao' && l.data >= desde && l.data > data && l.data <= hoje) s -= sign(l) * l.valor;
   });
   S.get('Faturas').forEach(f => {
-    if (f.situacao === 'paga' && f.data_pagamento >= desde && f.data_pagamento > data) s += round2(faturaTotal(S, f.id) - pagoFatura(S, f.id));
+    if (f.situacao === 'paga' && f.data_pagamento >= desde && f.data_pagamento > data && f.data_pagamento <= hoje) s += round2(faturaTotal(S, f.id) - pagoFatura(S, f.id));
   });
   return round2(s);
 }
@@ -351,12 +355,22 @@ export function projecaoDiaria(S, hoje = todayISO(), meses = 12) {
     mov.get(d).push(m);
   };
   S.get('Lancamentos').forEach(l => {
-    if (l.situacao !== 'previsto' || l.forma === 'cartao') return;
+    if (l.forma === 'cartao') return;
+    if (l.situacao === 'confirmado' && l.data > hoje) {
+      // Confirmado com data futura: entra no dia dele, não hoje.
+      add(l.data, { tipo: sign(l) > 0 ? 'entrada' : 'saida', descricao: l.descricao, valor: round2(sign(l) * l.valor), categoria_id: l.categoria_id, id: l.id, confirmado: true });
+      return;
+    }
+    if (l.situacao !== 'previsto') return;
     add(l.data, { tipo: sign(l) > 0 ? 'entrada' : 'saida', descricao: l.descricao, valor: round2(sign(l) * l.valor), categoria_id: l.categoria_id, id: l.id, atrasado: l.data < hoje });
   });
   const abertas = new Set();
   cartoes(S, true).forEach(c => faturasDoCartao(S, c.id, hoje).forEach(f => {
-    if (f.situacao === 'paga') return;
+    if (f.situacao === 'paga') {
+      const v = round2(faturaTotal(S, f.id) - pagoFatura(S, f.id));
+      if (f.data_pagamento > hoje && v > 0) add(f.data_pagamento, { tipo: 'fatura', descricao: `Fatura ${c.nome}`, valor: -v, lancado: f.total, pago: true, fatura_id: f.id });
+      return;
+    }
     if (f.data_fechamento > hoje) abertas.add(f.id);
     const v = f.falta;
     if (v <= 0) return;
@@ -387,7 +401,7 @@ export function projecaoDiaria(S, hoje = todayISO(), meses = 12) {
   }
   // Dias: só o que tem data. O orçado livre de cada mês sai no fechamento dele, então os meses
   // seguintes já começam sem esse dinheiro.
-  let saldo = saldoAtual(S);
+  let saldo = saldoAtual(S, hoje);
   const dias = [];
   for (let d = hoje; d <= fimTotal; d = addDays(d, 1)) {
     const ms = mov.get(d) || [];
@@ -401,8 +415,8 @@ export function projecaoDiaria(S, hoje = todayISO(), meses = 12) {
     }
   }
   // Inicio de cada mês = fechamento do anterior (ou o saldo de hoje no mês atual).
-  Object.values(porMes).forEach((pm, i, arr) => { pm.saldoInicio = i === 0 ? saldoAtual(S) : arr[i - 1].saldoFim; });
-  return { saldoInicial: saldoAtual(S), dias, porMes };
+  Object.values(porMes).forEach((pm, i, arr) => { pm.saldoInicio = i === 0 ? saldoAtual(S, hoje) : arr[i - 1].saldoFim; });
+  return { saldoInicial: saldoAtual(S, hoje), dias, porMes };
 }
 
 export function fechamentoMesAtual(S, hoje = todayISO()) {
