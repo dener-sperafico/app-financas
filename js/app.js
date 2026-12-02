@@ -1,15 +1,15 @@
 // Oikon — telas e navegação.
-import { GoogleBackend, AuthError } from './google.js?v=89';
-import { CONFIG } from './config.js?v=89';
-import { MockBackend } from './mock.js?v=89';
-import { Store } from './store.js?v=89';
-import { objToRow } from './schema.js?v=89';
-import * as M from './model.js?v=89';
-import { interpretar, previstoParecido } from './parser.js?v=89';
-import { ic, icCategoria } from './icones.js?v=89';
+import { GoogleBackend, AuthError } from './google.js?v=90';
+import { CONFIG } from './config.js?v=90';
+import { MockBackend } from './mock.js?v=90';
+import { Store } from './store.js?v=90';
+import { objToRow } from './schema.js?v=90';
+import * as M from './model.js?v=90';
+import { interpretar, previstoParecido } from './parser.js?v=90';
+import { ic, icCategoria } from './icones.js?v=90';
 import {
   formatarReais, todayISO, monthOf, monthName, lastDayOfMonth, dateOf, parseISO, addDays, monthShort, fmtDate, money, esc, parseMoney, addMonthKey, daysBetween, round2, uid, slug, normalize,
-} from './util.js?v=89';
+} from './util.js?v=90';
 
 const params = new URLSearchParams(location.search);
 const DEMO = params.has('demo');
@@ -549,27 +549,46 @@ function alertaCompacto(tipo, cat, situacao, valor, href) {
   return `<a class="alerta ${tipo}" href="${href}">${ic(icone)}<span class="txt"><b>${esc(cat.nome)}</b>: ${situacao}</span><span class="num">${valor}</span>${ic('chevron-right', 'seta')}</a>`;
 }
 
-// Bloco de destaque (8.4): quanto deve sobrar no fim do mês. Agrupa também o orçamento das saídas (decisão de 28/10).
+// Bloco de destaque (8.4): quanto deve sobrar no fim do mês. Toque abre a conta (sanfona); embaixo, o orçamento das saídas.
 function destaque(fd, res, mes) {
   const neg = fd.total < 0;
-  const partes = [];
-  if (fd.faturas) partes.push(`${faturasAbertas().n === 1 ? 'a fatura' : 'as faturas'} de ${money(fd.faturas)}${faturasAbertas().pago ? ` (fora o que já foi pago)` : ''}`);
-  if (fd.pagar) partes.push(`${money(fd.pagar)} em contas previstas`);
-  if (fd.reservado) partes.push(`os ${money(fd.reservado)} ainda orçados`);
-  const pesos = [['A fatura do cartão é', fd.faturas], ['As contas previstas são', fd.pagar], ['O orçado que ainda pode ser gasto é', fd.reservado]].sort((a, b) => b[1] - a[1]);
-  const exp = neg ? `${pesos[0][0]} o que mais pesa no mês.` : partes.length ? `Já conta ${partes.length > 1 ? partes.slice(0, -1).join(', ') + ' e ' + partes.at(-1) : partes[0]}.` : 'Conta o saldo de hoje e o que ainda está previsto.';
+  const fa = faturasAbertas();
+  const linha = (rot, v, sinal, extra = '') => v ? `<div class="kv"><span>${rot}${extra}</span><span class="num ${sinal === '+' ? 'pos' : sinal === '−' ? 'neg' : 'muted'}">${sinal} ${money(v)}</span></div>` : '';
+  const pesos = [['A fatura do cartão', fd.faturas], ['As contas previstas', fd.pagar], ['O orçado que ainda pode ser gasto', fd.reservado]].sort((a, b) => b[1] - a[1]);
+  const nota = neg && pesos[0][1] ? `<p class="nota">${pesos[0][0]} é o que mais pesa no mês.</p>` : '';
   const sa = res.saidas;
   const usado = round2(sa.realizado + sa.previsto);
-  return `<a class="destaque" href="#/mes" data-act="composicao">
-    <span class="rot">No fim de ${monthName(mes, false)}, deve ${neg ? 'faltar' : 'sobrar'}</span>
-    <span class="valor ${neg ? 'neg' : ''}">${formatarReais(Math.abs(fd.total), { inteiro: true })}</span>
-    <span class="exp">${exp}</span>
-    ${sa.orcado ? `<span class="saidas">
+  return `<div class="destaque">
+    <details class="conta-mes" ${ui.contaAberta ? 'open' : ''}>
+      <summary>
+        <span class="rot">No fim de ${monthName(mes, false)}, deve ${neg ? 'faltar' : 'sobrar'}</span>
+        <span class="valor ${neg ? 'neg' : ''}">${formatarReais(Math.abs(fd.total), { inteiro: true })}</span>
+        <span class="abrir"><span class="fechado">Detalhar</span><span class="aberto">Ocultar</span>${ic('chevron-down', 'seta')}</span>
+      </summary>
+      <div class="calc">
+        <div class="kv"><span>Saldo na conta hoje</span><span class="num ${fd.saldo < 0 ? 'neg' : ''}">${money(fd.saldo)}</span></div>
+        ${linha('A receber', fd.receber, '+')}
+        ${linha('Contas previstas', fd.pagar, '−')}
+        ${linha(fa.n === 1 ? 'Fatura do cartão' : 'Faturas dos cartões', fd.faturas, '−', fa.pago ? '<small>já descontado o que foi pago</small>' : '')}
+        ${linha('Orçado ainda livre', fd.reservado, '− ')}
+        <div class="kv total"><span class="com-ajuda">Deve ${neg ? 'faltar' : 'sobrar'} ${ajudaBtn('conta-mes')}</span><span class="num ${neg ? 'neg' : ''}">${neg ? '−' : '='} ${money(Math.abs(fd.total))}</span></div>
+        ${nota}
+        ${ajudaTxt('conta-mes', `<ul class="conta-ajuda">
+          <li><b>Saldo na conta hoje:</b> o que já foi confirmado na conta até hoje.</li>
+          <li><b>A receber:</b> entradas previstas até o fim do mês, mais o que ainda falta entrar do orçado de entradas.</li>
+          <li><b>Contas previstas:</b> saídas fora do cartão (pix, boleto, débito) com data até o fim do mês que ainda não saíram do saldo.</li>
+          <li><b>${fa.n === 1 ? 'Fatura do cartão' : 'Faturas dos cartões'}:</b> o que falta pagar das faturas que vencem neste mês.</li>
+          <li><b>Orçado ainda livre:</b> o que ainda cabe no orçamento das categorias e não foi lançado. Não é gasto, mas fica guardado para o resto do mês.</li>
+          <li><b>Deve ${neg ? 'faltar' : 'sobrar'}:</b> o saldo de hoje, mais o que entra, menos o que sai e o que está guardado.</li>
+        </ul>`)}
+      </div>
+    </details>
+    ${sa.orcado ? `<a class="saidas" href="#/mes">
       <span class="orc-linha"><span class="t">Saídas de ${monthName(mes, false)}</span><span class="num">${money(usado)} de ${money(sa.orcado)}</span></span>
       ${barra(sa.realizado, sa.previsto, sa.orcado)}
       <span class="small muted">Ainda cabe ${money(sa.livre)} no orçado${sa.estouradas ? ` · ${sa.estouradas} ${sa.estouradas === 1 ? 'categoria passou' : 'categorias passaram'} ${money(sa.acima)}` : ''}</span>
-    </span>` : ''}
-  </a>`;
+    </a>` : ''}
+  </div>`;
 }
 
 // Soma da próxima fatura em aberto de cada cartão (lançado + estimativa pelo orçado).
@@ -2176,6 +2195,8 @@ const actions = {
   'confirm-yes'() { const f = ui.modal?.onYes; if (f) f(); },
 };
 
+document.addEventListener('toggle', ev => { if (ev.target.classList?.contains('conta-mes')) ui.contaAberta = ev.target.open; }, true);
+
 document.addEventListener('click', ev => {
   const sw = ev.target.closest('a[data-swap]');
   if (sw) { ev.preventDefault(); swap(sw.getAttribute('href')); return; }
@@ -2542,7 +2563,7 @@ async function boot() {
       if (!tinha || recarregou || (S.queue.length && !navigator.onLine)) return;
       recarregou = true; location.reload();
     });
-    navigator.serviceWorker.register('./sw.js?v=89', { updateViaCache: 'none' }).catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=90', { updateViaCache: 'none' }).catch(() => {});
   }
 }
 boot();
