@@ -1,15 +1,15 @@
 // Oikon — telas e navegação.
-import { GoogleBackend, AuthError } from './google.js?v=90';
-import { CONFIG } from './config.js?v=90';
-import { MockBackend } from './mock.js?v=90';
-import { Store } from './store.js?v=90';
-import { objToRow } from './schema.js?v=90';
-import * as M from './model.js?v=90';
-import { interpretar, previstoParecido } from './parser.js?v=90';
-import { ic, icCategoria } from './icones.js?v=90';
+import { GoogleBackend, AuthError } from './google.js?v=91';
+import { CONFIG } from './config.js?v=91';
+import { MockBackend } from './mock.js?v=91';
+import { Store } from './store.js?v=91';
+import { objToRow } from './schema.js?v=91';
+import * as M from './model.js?v=91';
+import { interpretar, previstoParecido } from './parser.js?v=91';
+import { ic, icCategoria } from './icones.js?v=91';
 import {
   formatarReais, todayISO, monthOf, monthName, lastDayOfMonth, dateOf, parseISO, addDays, monthShort, fmtDate, money, esc, parseMoney, addMonthKey, daysBetween, round2, uid, slug, normalize,
-} from './util.js?v=90';
+} from './util.js?v=91';
 
 const params = new URLSearchParams(location.search);
 const DEMO = params.has('demo');
@@ -569,7 +569,7 @@ function destaque(fd, res, mes) {
         <div class="kv"><span>Saldo na conta hoje</span><span class="num ${fd.saldo < 0 ? 'neg' : ''}">${money(fd.saldo)}</span></div>
         ${linha('A receber', fd.receber, '+')}
         ${linha('Contas previstas', fd.pagar, '−')}
-        ${linha(fa.n === 1 ? 'Fatura do cartão' : 'Faturas dos cartões', fd.faturas, '−', fa.pago ? '<small>já descontado o que foi pago</small>' : '')}
+        ${linha(fa.n === 1 ? 'Fatura do cartão' : 'Faturas dos cartões', fd.faturas, '−')}
         ${linha('Orçado ainda livre', fd.reservado, '− ')}
         <div class="kv total"><span class="com-ajuda">Deve ${neg ? 'faltar' : 'sobrar'} ${ajudaBtn('conta-mes')}</span><span class="num ${neg ? 'neg' : ''}">${neg ? '−' : '='} ${money(Math.abs(fd.total))}</span></div>
         ${nota}
@@ -577,7 +577,7 @@ function destaque(fd, res, mes) {
           <li><b>Saldo na conta hoje:</b> o que já foi confirmado na conta até hoje.</li>
           <li><b>A receber:</b> entradas previstas até o fim do mês, mais o que ainda falta entrar do orçado de entradas.</li>
           <li><b>Contas previstas:</b> saídas fora do cartão (pix, boleto, débito) com data até o fim do mês que ainda não saíram do saldo.</li>
-          <li><b>${fa.n === 1 ? 'Fatura do cartão' : 'Faturas dos cartões'}:</b> o que falta pagar das faturas que vencem neste mês.</li>
+          <li><b>${fa.n === 1 ? 'Fatura do cartão' : 'Faturas dos cartões'}:</b> o que falta pagar das faturas que vencem neste mês, já descontado o que foi pago.</li>
           <li><b>Orçado ainda livre:</b> o que ainda cabe no orçamento das categorias e não foi lançado. Não é gasto, mas fica guardado para o resto do mês.</li>
           <li><b>Deve ${neg ? 'faltar' : 'sobrar'}:</b> o saldo de hoje, mais o que entra, menos o que sai e o que está guardado.</li>
         </ul>`)}
@@ -2563,7 +2563,7 @@ async function boot() {
       if (!tinha || recarregou || (S.queue.length && !navigator.onLine)) return;
       recarregou = true; location.reload();
     });
-    navigator.serviceWorker.register('./sw.js?v=90', { updateViaCache: 'none' }).catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=91', { updateViaCache: 'none' }).catch(() => {});
   }
 }
 boot();
