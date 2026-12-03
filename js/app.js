@@ -1,15 +1,15 @@
 // Oikon — telas e navegação.
-import { GoogleBackend, AuthError } from './google.js?v=92';
-import { CONFIG } from './config.js?v=92';
-import { MockBackend } from './mock.js?v=92';
-import { Store } from './store.js?v=92';
-import { objToRow } from './schema.js?v=92';
-import * as M from './model.js?v=92';
-import { interpretar, previstoParecido } from './parser.js?v=92';
-import { ic, icCategoria } from './icones.js?v=92';
+import { GoogleBackend, AuthError } from './google.js?v=93';
+import { CONFIG } from './config.js?v=93';
+import { MockBackend } from './mock.js?v=93';
+import { Store } from './store.js?v=93';
+import { objToRow } from './schema.js?v=93';
+import * as M from './model.js?v=93';
+import { interpretar, previstoParecido } from './parser.js?v=93';
+import { ic, icCategoria } from './icones.js?v=93';
 import {
   formatarReais, todayISO, monthOf, monthName, lastDayOfMonth, dateOf, parseISO, addDays, monthShort, fmtDate, money, esc, parseMoney, addMonthKey, daysBetween, round2, uid, slug, normalize,
-} from './util.js?v=92';
+} from './util.js?v=93';
 
 const params = new URLSearchParams(location.search);
 const DEMO = params.has('demo');
@@ -2564,7 +2564,7 @@ async function boot() {
       if (!tinha || recarregou || (S.queue.length && !navigator.onLine)) return;
       recarregou = true; location.reload();
     });
-    navigator.serviceWorker.register('./sw.js?v=92', { updateViaCache: 'none' }).catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=93', { updateViaCache: 'none' }).catch(() => {});
   }
 }
 boot();
