@@ -772,3 +772,7 @@ input.chave:focus-visible { outline: 2px solid var(--cor-violeta); outline-offse
 .conta-mes .calc .kv > span.com-ajuda { flex-direction: row; align-items: center; gap: 4px; }
 .conta-mes .calc .ajuda-txt { margin-bottom: var(--esp-2); }
 .conta-ajuda { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; }
+.saidas-kv { display: flex; justify-content: space-between; align-items: baseline; gap: var(--esp-3); font-size: var(--txt-apoio); padding-top: var(--esp-2); }
+.saidas-kv .num { font-weight: 600; white-space: nowrap; }
+.ponto-leg { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: var(--esp-2); background: var(--cor-lavanda-escuro); vertical-align: 0; }
+.ponto-leg.neg { background: var(--cor-negativo); }
