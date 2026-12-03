@@ -192,6 +192,7 @@ export function resumoMes(S, mes) {
     .reduce((t, x) => t - x.disponivel, 0));
   entradas.projecao = proj('entrada'); saidas.projecao = proj('saida');
   saidas.livre = livre('saida'); saidas.acima = acima('saida');
+  saidas.comLivre = linhas.filter(x => x.categoria.tipo === 'saida' && !x.categoria.sistema && x.orcado !== null && x.disponivel > 0.005).length;
   saidas.estouradas = linhas.filter(x => x.categoria.tipo === 'saida' && x.orcado !== null && x.disponivel < 0).length;
   const guardadoProjecao = proj('investimento');
   return {

@@ -586,8 +586,8 @@ function destaque(fd, res, mes) {
     ${sa.orcado ? `<a class="saidas" href="#/mes">
       <span class="orc-linha"><span class="t">Saídas de ${monthName(mes, false)}</span><span class="num">${money(usado)} de ${money(sa.orcado)}</span></span>
       ${barra(sa.realizado, sa.previsto, sa.orcado)}
-      <span class="saidas-kv"><span><i class="ponto-leg"></i>Ainda pode gastar</span><span class="num">${money(sa.livre)}</span></span>
-      ${sa.estouradas ? `<span class="saidas-kv"><span><i class="ponto-leg neg"></i>${sa.estouradas} ${sa.estouradas === 1 ? 'categoria passou' : 'categorias passaram'} do orçado</span><span class="num neg">${money(sa.acima)}</span></span>` : ''}
+      <span class="saidas-kv"><span><i class="ponto-leg"></i>Disponível · ${sa.comLivre || 0}</span><span class="num">${money(sa.livre)}</span></span>
+      ${sa.estouradas ? `<span class="saidas-kv"><span><i class="ponto-leg neg"></i>Acima do orçado · ${sa.estouradas}</span><span class="num neg">${money(sa.acima)}</span></span>` : ''}
     </a>` : ''}
   </div>`;
 }
