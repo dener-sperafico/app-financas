@@ -158,6 +158,8 @@ svg.ic { width: 24px; height: 24px; flex: none; fill: none; stroke: currentColor
 .btn.danger.cheio { background: var(--cor-negativo); color: #fff; }
 .btn.icone { width: 48px; padding: 0; flex: none; }
 .btn.pequeno { min-height: var(--toque-min); padding: 0 var(--esp-4); font-size: var(--txt-apoio); }
+.btn.pequeno svg.ic { width: 18px; height: 18px; }
+.top .btn:not(.icone) { min-height: var(--toque-min); padding: 0 var(--esp-4); font-size: var(--txt-apoio); } /* ação ao lado do título: sempre no tamanho pequeno */
 .btn.block { width: 100%; }
 .btn:disabled { opacity: .4; cursor: not-allowed; }
 .btns { display: flex; gap: 10px; flex-wrap: wrap; }
@@ -315,7 +317,7 @@ form { margin: 0; }
 .banner.warn { background: var(--cor-atencao-fundo); color: var(--cor-atencao); font-weight: 700; }
 .banner.err { background: var(--cor-negativo-fundo); color: var(--cor-negativo); }
 .banner.ok { background: var(--cor-positivo-fundo); color: var(--cor-positivo); }
-.banner .btn { min-height: 40px; padding: 0 var(--esp-4); font-size: var(--txt-apoio); background: var(--cor-superficie); flex: none; }
+.banner .btn { min-height: var(--toque-min); padding: 0 var(--esp-4); font-size: var(--txt-apoio); background: var(--cor-superficie); flex: none; }
 .toast { position: fixed; left: 50%; top: calc(env(safe-area-inset-top) + var(--esp-3)); transform: translateX(-50%); z-index: 80; width: max-content; max-width: min(440px, calc(100vw - 32px)); display: flex; align-items: center; gap: var(--esp-3); padding: 10px var(--esp-4) 10px 10px; background: var(--cor-superficie); color: var(--cor-texto); border: 1px solid var(--cor-lavanda); border-radius: 16px; box-shadow: 0 8px 24px rgba(52, 40, 120, .14), 0 1px 3px rgba(52, 40, 120, .08); font-size: 15px; font-weight: 600; line-height: 1.35; cursor: pointer; animation: toast-in 220ms var(--mov-curva); }
 .toast .t-ic { flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--cor-lavanda-leve); color: var(--cor-violeta); }
 .toast .t-ic svg.ic { width: 16px; height: 16px; }

@@ -1,15 +1,15 @@
 // Oikon — telas e navegação.
-import { GoogleBackend, AuthError } from './google.js?v=91';
-import { CONFIG } from './config.js?v=91';
-import { MockBackend } from './mock.js?v=91';
-import { Store } from './store.js?v=91';
-import { objToRow } from './schema.js?v=91';
-import * as M from './model.js?v=91';
-import { interpretar, previstoParecido } from './parser.js?v=91';
-import { ic, icCategoria } from './icones.js?v=91';
+import { GoogleBackend, AuthError } from './google.js?v=92';
+import { CONFIG } from './config.js?v=92';
+import { MockBackend } from './mock.js?v=92';
+import { Store } from './store.js?v=92';
+import { objToRow } from './schema.js?v=92';
+import * as M from './model.js?v=92';
+import { interpretar, previstoParecido } from './parser.js?v=92';
+import { ic, icCategoria } from './icones.js?v=92';
 import {
   formatarReais, todayISO, monthOf, monthName, lastDayOfMonth, dateOf, parseISO, addDays, monthShort, fmtDate, money, esc, parseMoney, addMonthKey, daysBetween, round2, uid, slug, normalize,
-} from './util.js?v=91';
+} from './util.js?v=92';
 
 const params = new URLSearchParams(location.search);
 const DEMO = params.has('demo');
@@ -577,7 +577,7 @@ function destaque(fd, res, mes) {
           <li><b>Saldo na conta hoje:</b> o que já foi confirmado na conta até hoje.</li>
           <li><b>A receber:</b> entradas previstas até o fim do mês, mais o que ainda falta entrar do orçado de entradas.</li>
           <li><b>Contas previstas:</b> saídas fora do cartão (pix, boleto, débito) com data até o fim do mês que ainda não saíram do saldo.</li>
-          <li><b>${fa.n === 1 ? 'Fatura do cartão' : 'Faturas dos cartões'}:</b> o que falta pagar das faturas que vencem neste mês, já descontado o que foi pago.</li>
+          <li><b>${fa.n === 1 ? 'Fatura do cartão' : 'Faturas dos cartões'}:</b> o que falta pagar das faturas que vencem neste mês, já descontados valores parciais pagos antecipadamente.</li>
           <li><b>Orçado ainda livre:</b> o que ainda cabe no orçamento das categorias e não foi lançado. Não é gasto, mas fica guardado para o resto do mês.</li>
           <li><b>Deve ${neg ? 'faltar' : 'sobrar'}:</b> o saldo de hoje, mais o que entra, menos o que sai e o que está guardado.</li>
         </ul>`)}
@@ -844,7 +844,7 @@ function scrMes(mes) {
     return `<h2 class="section-title"${tipo === 'saida' ? ' id="sec-saidas" tabindex="-1"' : ''}>${titulo}</h2>${ls.length ? `<div class="list">${ls.map(x => linhaCategoria(x, mes)).join('')}</div>` : ''}${semOrc}`;
   };
   return `${banners()}
-    <div class="top"><h1>Mês</h1><a class="btn" href="#/orcamentos/${mes}">${ic('calendar-range')}Editar orçamento</a></div>
+    <div class="top"><h1>Mês</h1><a class="btn pequeno" href="#/orcamentos/${mes}">${ic('calendar-range')}Editar orçamento</a></div>
     ${seletorMes(mes, m => `#/mes/${m}`)}
     ${resumoCard(res, mes)}
     <p style="margin-top:var(--esp-3)">${ajudaBtn('mes', 'Como funciona')}</p>
@@ -912,7 +912,7 @@ function scrMesCategoria(mes, catId) {
   const rotulo = entrada ? 'Falta receber' : x.orcado === null ? 'Sem orçado' : est ? 'Acima do orçado' : 'Disponível';
   const valor = entrada ? money(Math.max(0, (x.orcado || 0) - x.realizado)) : x.orcado === null ? money(x.realizado + x.previsto) : money(Math.abs(x.disponivel));
   return `${banners()}
-    <div class="top">${backBtn(`#/mes/${mes}`)}<button class="btn" data-act="orcado" data-cat="${esc(catId)}" data-mes="${mes}">${ic('pencil')}${x.orcado === null ? 'Definir orçado' : 'Alterar orçado'}</button></div>
+    <div class="top">${backBtn(`#/mes/${mes}`)}<button class="btn pequeno" data-act="orcado" data-cat="${esc(catId)}" data-mes="${mes}">${ic('pencil')}${x.orcado === null ? 'Definir orçado' : 'Alterar orçado'}</button></div>
     <div class="row" style="justify-content:flex-start;margin-bottom:var(--esp-3)">${icCategoria(c)}<h1>${esc(c.nome)}</h1></div>
     ${seletorMes(mes, m => `#/mes/${m}/${esc(catId)}`)}
     <div class="card stack">
@@ -2563,7 +2563,7 @@ async function boot() {
       if (!tinha || recarregou || (S.queue.length && !navigator.onLine)) return;
       recarregou = true; location.reload();
     });
-    navigator.serviceWorker.register('./sw.js?v=91', { updateViaCache: 'none' }).catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=92', { updateViaCache: 'none' }).catch(() => {});
   }
 }
 boot();
