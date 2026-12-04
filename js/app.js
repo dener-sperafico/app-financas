@@ -974,8 +974,9 @@ function scrFuturo() {
     alerta = '';
   }
   const pior = fechamento.reduce((a, f) => (f.saldo < a.saldo ? f : a), fechamento[0]);
+  const soOrcado = mes => !p.dias.some(d => d.data.startsWith(mes) && d.saldo < 0) && p.porMes[mes].livre > 0;
   const frase = pior.saldo < 0
-    ? `Em ${monthName(pior.mes, false)}, deve faltar ${money(-pior.saldo)}.`
+    ? `Em ${monthName(pior.mes, false)}, deve faltar ${money(-pior.saldo)}${soOrcado(pior.mes) ? ' se gastar todo o orçado' : ''}.`
     : `O mês que fecha mais apertado é ${monthName(pior.mes, false)}, com ${money(pior.saldo)}.`;
   return `${banners()}
     <div class="top">${backBtn('#/inicio')}</div>
@@ -1059,7 +1060,7 @@ function blocoMesFuturo(p, mes, aperto) {
   const aberto = ui.futuroAbertos.has(mes);
   return `<details class="mes-fut ${estado}" id="mes-${mes}" data-mes="${mes}" ${aberto ? 'open' : ''}>
     <summary>
-      <span class="meio"><span class="t">${cap(monthName(mes))}</span></span>
+      <span class="meio"><span class="t">${cap(monthName(mes))}</span>${pm.livre ? `<span class="s">${pm.saldoFim < 0 && !dias.some(d => d.saldo < 0) ? `Falta só se gastar todo o orçado (${money(pm.livre)})` : `Já desconta ${money(pm.livre)} do orçado a gastar`}</span>` : ''}</span>
       <span class="r"><span class="small muted">${pm.saldoFim < 0 ? 'deve faltar' : 'deve sobrar'}</span><span class="num ${pm.saldoFim < 0 ? 'neg' : ''}">${money(Math.abs(pm.saldoFim))}</span></span>
       ${ic('chevron-down', 'seta')}
     </summary>
