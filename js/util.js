@@ -54,6 +54,10 @@ export function monthName(mes, withYear = true) {
   return withYear ? `${MONTHS[m - 1]}/${y}` : MONTHS[m - 1];
 }
 
+export function monthAbbr(mes) {
+  return MONTHS_SHORT[Number(mes.split('-')[1]) - 1];
+}
+
 export function monthShort(mes) {
   const [y, m] = mes.split('-').map(Number);
   return `${MONTHS_SHORT[m - 1]}/${String(y).slice(2)}`;

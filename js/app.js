@@ -8,7 +8,7 @@ import * as M from './model.js?v=94';
 import { interpretar, previstoParecido } from './parser.js?v=94';
 import { ic, icCategoria } from './icones.js?v=94';
 import {
-  formatarReais, todayISO, monthOf, monthName, lastDayOfMonth, dateOf, parseISO, addDays, monthShort, fmtDate, money, esc, parseMoney, addMonthKey, daysBetween, round2, uid, slug, normalize,
+  formatarReais, todayISO, monthOf, monthName, monthAbbr, lastDayOfMonth, dateOf, parseISO, addDays, monthShort, fmtDate, money, esc, parseMoney, addMonthKey, daysBetween, round2, uid, slug, normalize,
 } from './util.js?v=94';
 
 const params = new URLSearchParams(location.search);
@@ -63,6 +63,7 @@ function render() {
   const hasComposer = ['inicio', 'lancamentos'].includes(r.name);
   $('#main').className = 'shell' + (hasComposer && !desk ? ' with-composer' : '');
   $('#main').innerHTML = screen(r);
+  if (ui.desliza) { $('#main').classList.add('desliza-' + ui.desliza); ui.desliza = null; }
   const showNav = !['login', 'setup', 'aguardando'].includes(r.name);
   $('#nav').innerHTML = showNav ? nav(r) : '';
   const routeKey = r.name + (desk ? ':desk' : '');
@@ -803,10 +804,14 @@ function rotuloDia(iso) {
 }
 
 // Seletor de mês em chip, com setas (8.8). A troca de mês não empilha no Voltar.
+// Régua de meses: anterior · atual · seguinte. No celular, arrastar o conteúdo para o lado também troca o mês.
 function seletorMes(mes, href, sub = '') {
-  return `<div class="seletor-mes"><a href="${href(addMonthKey(mes, -1))}" data-swap aria-label="Mês anterior">${ic('chevron-left')}</a>
-    <span class="t">${sub ? `<b>${sub}</b>` : ''}${cap(monthName(mes))}</span>
-    <a href="${href(addMonthKey(mes, 1))}" data-swap aria-label="Mês seguinte">${ic('chevron-right')}</a></div>`;
+  const ant = addMonthKey(mes, -1), prox = addMonthKey(mes, 1);
+  return `<nav class="regua-mes" aria-label="Trocar de mês">
+    <a class="lado" href="${href(ant)}" data-swap data-dir="ant" aria-label="Mês anterior: ${monthName(ant)}">${ic('chevron-left')}<span>${monthAbbr(ant)}</span></a>
+    <span class="atual" aria-current="date">${sub ? `<small class="sub">${sub}</small>` : ''}<b>${cap(monthName(mes, false))}</b><small>${mes.slice(0, 4)}</small></span>
+    <a class="lado" href="${href(prox)}" data-swap data-dir="prox" aria-label="Mês seguinte: ${monthName(prox)}"><span>${monthAbbr(prox)}</span>${ic('chevron-right')}</a>
+  </nav>`;
 }
 
 function scrPendentes() {
@@ -2200,7 +2205,7 @@ document.addEventListener('toggle', ev => { if (ev.target.classList?.contains('c
 
 document.addEventListener('click', ev => {
   const sw = ev.target.closest('a[data-swap]');
-  if (sw) { ev.preventDefault(); swap(sw.getAttribute('href')); return; }
+  if (sw) { ev.preventDefault(); ui.desliza = sw.dataset.dir || null; swap(sw.getAttribute('href')); return; }
   const el = ev.target.closest('[data-act]');
   if (!el) return;
   const fn = actions[el.dataset.act];
@@ -2534,6 +2539,23 @@ document.addEventListener('touchend', async () => {
     ui.forceRender = true; render();
   }
 });
+
+// Arrastar para o lado troca o mês nas telas com a régua de meses.
+const arrasto = { x0: null, y0: 0 };
+document.addEventListener('touchstart', ev => {
+  arrasto.x0 = null;
+  if (DESK() || ui.modal || ev.touches.length !== 1 || !$('.regua-mes')) return;
+  if (ev.target.closest('input, textarea, select, .filtros, .atalhos, [data-sem-arrasto]')) return;
+  arrasto.x0 = ev.touches[0].clientX; arrasto.y0 = ev.touches[0].clientY;
+}, { passive: true });
+document.addEventListener('touchend', ev => {
+  if (arrasto.x0 === null) return;
+  const t = ev.changedTouches[0], dx = t.clientX - arrasto.x0, dy = t.clientY - arrasto.y0;
+  arrasto.x0 = null;
+  if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 2) return;
+  const a = $(`.regua-mes a[data-dir="${dx < 0 ? 'prox' : 'ant'}"]`);
+  if (a) { ui.desliza = a.dataset.dir; swap(a.getAttribute('href')); }
+}, { passive: true });
 
 async function boot() {
   // Voltando da tela do Google: termina o login antes de tudo.
