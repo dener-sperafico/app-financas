@@ -1,10 +1,10 @@
 // Guarda as telas do app no aparelho para abrir sem internet.
 // Os dados ficam no próprio app; este arquivo só cuida dos arquivos do site.
-const VERSION = 'af-v96';
+const VERSION = 'af-v97';
 const FILES = [
-  './', './index.html', './manifest.webmanifest', './css/app.css?v=96',
-  './js/app.js?v=96', './js/config.js?v=96', './js/schema.js?v=96', './js/util.js?v=96', './js/model.js?v=96',
-  './js/parser.js?v=96', './js/store.js?v=96', './js/google.js?v=96', './js/mock.js?v=96', './js/icones.js?v=96',
+  './', './index.html', './manifest.webmanifest', './css/app.css?v=97',
+  './js/app.js?v=97', './js/config.js?v=97', './js/schema.js?v=97', './js/util.js?v=97', './js/model.js?v=97',
+  './js/parser.js?v=97', './js/store.js?v=97', './js/google.js?v=97', './js/mock.js?v=97', './js/icones.js?v=97',
   './icons/oikon.svg', './icons/icon-192.png', './icons/icon-180.png',
   './fonts/mulish-400.woff2', './fonts/mulish-600.woff2', './fonts/mulish-700.woff2', './fonts/mulish-800.woff2',
   './fonts/outfit-500.woff2', './fonts/outfit-600.woff2',

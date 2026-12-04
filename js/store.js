@@ -1,7 +1,7 @@
 // Estado local, cache offline e sincronização com a planilha (fila de envio).
-import { SHEETS, SHEET_NAMES, KEY, rowToObj, objToRow, isValidRow } from './schema.js?v=96';
-import { nowStamp } from './util.js?v=96';
-import { AuthError } from './google.js?v=96';
+import { SHEETS, SHEET_NAMES, KEY, rowToObj, objToRow, isValidRow } from './schema.js?v=97';
+import { nowStamp } from './util.js?v=97';
+import { AuthError } from './google.js?v=97';
 
 export const TOMBSTONE = '#excluido';
 const BATCH = 200;
