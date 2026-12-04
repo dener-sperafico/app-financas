@@ -61,11 +61,14 @@ function render() {
   const r = guard(route());
   const desk = DESK();
   const hasComposer = ['inicio', 'lancamentos'].includes(r.name);
-  $('#main').className = 'shell' + (hasComposer && !desk ? ' with-composer' : '');
+  const trocouTela = ui.telaAtual !== r.name;
+  ui.telaAtual = r.name;
+  $('#main').className = 'shell' + (hasComposer && !desk ? ' with-composer' : '') + (trocouTela ? ' entrou' : '');
   $('#main').innerHTML = screen(r);
   if (ui.desliza) { $('#main').classList.add('desliza-' + ui.desliza); ui.desliza = null; }
   const showNav = !['login', 'setup', 'aguardando'].includes(r.name);
   $('#nav').innerHTML = showNav ? nav(r) : '';
+  $('#nav').classList.toggle('trocou', trocouTela);
   const routeKey = r.name + (desk ? ':desk' : '');
   if (ui.lastRoute !== routeKey) {
     $('#composer').innerHTML = hasComposer && !desk ? composer() : '';
@@ -1321,7 +1324,16 @@ function fecharPainel() { const v = ui.modal?.voltar; if (v) openModal(v); else 
 function renderModal() {
   const m = ui.modal;
   const el = $('#modal');
-  if (!m) { el.innerHTML = ''; document.body.style.overflow = ''; return; }
+  if (!m) {
+    // Fecha com uma saída curta (desce e some), como os painéis do sistema.
+    const bg = el.firstElementChild;
+    document.body.style.overflow = '';
+    if (bg && !bg.classList.contains('saindo') && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      bg.classList.add('saindo');
+      setTimeout(() => { if (!ui.modal && bg.isConnected) el.innerHTML = ''; }, 180);
+    } else if (!bg?.classList.contains('saindo')) el.innerHTML = '';
+    return;
+  }
   let html = '';
   if (m.type === 'novo') html = interpretacao(m);
   else if (m.type === 'editar') html = draftForm(m);
@@ -1332,7 +1344,7 @@ function renderModal() {
   else if (m.type === 'confirmar') html = confirmPanel(m);
   else if (m.type === 'composicao') html = composicaoPanel();
   else if (m.type === 'tutorial') html = tutorialPanel(m);
-  const novo = !el.firstChild;
+  const novo = !el.firstChild || el.firstElementChild.classList.contains('saindo');
   el.innerHTML = `<div class="modal-bg" data-act="modal-bg"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="mh-t" ${novo ? '' : 'style="animation:none"'}>${html}</div></div>`;
   if (!novo) el.querySelector('.modal-bg').style.animation = 'none';
   document.body.style.overflow = 'hidden';
@@ -2128,7 +2140,7 @@ const actions = {
   ajuda(el) {
     const id = el.dataset.id, p = document.getElementById(`aj-${id}`); if (!p) return;
     if (!ui.ajudas) ui.ajudas = new Set();
-    p.hidden = !p.hidden; if (p.hidden) ui.ajudas.delete(id); else ui.ajudas.add(id);
+    p.hidden = !p.hidden; if (p.hidden) ui.ajudas.delete(id); else { ui.ajudas.add(id); animarUmaVez(p); }
     el.setAttribute('aria-expanded', String(!p.hidden));
   },
   'editar-cartao'(el) { ui.editCartao = el.dataset.id || null; ui.forceRender = true; render(); if (ui.editCartao) setTimeout(() => $('form[data-form=cartao] input[name=nome]')?.focus(), 50); },
@@ -2201,7 +2213,12 @@ const actions = {
   'confirm-yes'() { const f = ui.modal?.onYes; if (f) f(); },
 };
 
-document.addEventListener('toggle', ev => { if (ev.target.classList?.contains('conta-mes')) ui.contaAberta = ev.target.open; }, true);
+document.addEventListener('toggle', ev => {
+  if (ev.target.classList?.contains('conta-mes')) ui.contaAberta = ev.target.open;
+  if (ev.target.tagName === 'DETAILS' && ev.target.open) animarUmaVez(ev.target);
+}, true);
+// Animação de abertura só no gesto da pessoa (nunca a cada redesenho da tela).
+function animarUmaVez(el) { el.classList.add('abrindo'); setTimeout(() => el.classList.remove('abrindo'), 240); }
 
 document.addEventListener('click', ev => {
   const sw = ev.target.closest('a[data-swap]');

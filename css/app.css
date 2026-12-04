@@ -787,3 +787,44 @@ input.chave:focus-visible { outline: 2px solid var(--cor-violeta); outline-offse
 .saidas-kv .num { font-weight: 600; white-space: nowrap; }
 .ponto-leg { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: var(--esp-2); background: var(--cor-lavanda-escuro); vertical-align: 0; }
 .ponto-leg.neg { background: var(--cor-negativo); }
+
+/* ---------- Microinterações ----------
+   Só transform e opacity (rodam na GPU, sem recalcular layout). Toque: afunda rápido e volta com leve mola.
+   Quem pede menos movimento no sistema já tem tudo desligado pela regra global de prefers-reduced-motion. */
+:root { --mola: cubic-bezier(.2, .8, .3, 1.15); }
+a, button, summary, label, input { -webkit-tap-highlight-color: transparent; }
+.btn, .item, a.card, .atalho, .filtro, .tabs a .pil, .regua-mes .lado, .ajuda-btn, .x, .back, .composer button, .conta-mes > summary .valor, .seg button, .mes-fut > summary {
+  transition: transform 260ms var(--mola), background var(--mov-rapido) var(--mov-curva), border-color var(--mov-rapido) var(--mov-curva), color var(--mov-rapido) var(--mov-curva);
+}
+.btn:active:not(:disabled), .atalho:active, .filtro:active, .ajuda-btn:active, .x:active, .back:active, .composer button:active:not(:disabled), .regua-mes .lado:active, .seg button:active { transform: scale(.96); transition-duration: 90ms; }
+.item:active, a.card:active, .mes-fut > summary:active { transform: scale(.985); transition-duration: 90ms; }
+.tabs a:active .pil { transform: scale(.88); transition-duration: 90ms; }
+.conta-mes > summary:active .valor { transform: scale(.97); transition-duration: 90ms; }
+.tabs a .pil { transition: transform 260ms var(--mola), background 200ms var(--mov-curva); }
+#nav.trocou .tabs a.on .pil svg.ic { animation: tab-on 320ms var(--mola); }
+@keyframes tab-on { from { transform: scale(.82); } }
+
+/* Troca de tela: o conteúdo entra subindo de leve. */
+.shell.entrou > * { animation: tela-entra 220ms var(--mov-curva) both; }
+.shell.entrou > *:nth-child(2) { animation-delay: 20ms; }
+.shell.entrou > *:nth-child(n+3) { animation-delay: 40ms; }
+@keyframes tela-entra { from { opacity: 0; transform: translateY(6px); } }
+
+/* Sanfonas e ajudas: o conteúdo aparece com um fade curto ao abrir. */
+details.abrindo[open] > :not(summary), .ajuda-txt.abrindo { animation: abre 200ms var(--mov-curva); }
+@keyframes abre { from { opacity: 0; transform: translateY(-4px); } }
+
+/* Painéis: saída curta ao fechar; rolagem dentro do painel não arrasta a tela de trás. */
+.modal { overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+.modal-bg.saindo { animation: some 180ms ease-in forwards; pointer-events: none; }
+.modal-bg.saindo .modal { animation: descer 180ms ease-in forwards; }
+@keyframes some { to { opacity: 0; } }
+@keyframes descer { to { transform: translateY(32px); opacity: .4; } }
+@media (min-width: 960px) { .modal-bg.saindo .modal { animation-name: encolher; } @keyframes encolher { to { transform: scale(.98); opacity: 0; } } }
+
+/* Liga/desliga com a bolinha deslizando em mola. */
+.check input[type="checkbox"]::after, input.chave::after { transition: transform 280ms var(--mola); }
+
+/* Faixas que rolam para o lado param no item certo, como no iOS. */
+.filtros { scroll-snap-type: x proximity; scroll-padding-inline: var(--esp-5); }
+.filtro { scroll-snap-align: start; }
