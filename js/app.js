@@ -1,15 +1,15 @@
 // Oikon — telas e navegação.
-import { GoogleBackend, AuthError } from './google.js?v=95';
-import { CONFIG } from './config.js?v=95';
-import { MockBackend } from './mock.js?v=95';
-import { Store } from './store.js?v=95';
-import { objToRow } from './schema.js?v=95';
-import * as M from './model.js?v=95';
-import { interpretar, previstoParecido } from './parser.js?v=95';
-import { ic, icCategoria } from './icones.js?v=95';
+import { GoogleBackend, AuthError } from './google.js?v=96';
+import { CONFIG } from './config.js?v=96';
+import { MockBackend } from './mock.js?v=96';
+import { Store } from './store.js?v=96';
+import { objToRow } from './schema.js?v=96';
+import * as M from './model.js?v=96';
+import { interpretar, previstoParecido } from './parser.js?v=96';
+import { ic, icCategoria } from './icones.js?v=96';
 import {
   formatarReais, todayISO, monthOf, monthName, monthAbbr, lastDayOfMonth, dateOf, parseISO, addDays, monthShort, fmtDate, money, esc, parseMoney, addMonthKey, daysBetween, round2, uid, slug, normalize,
-} from './util.js?v=95';
+} from './util.js?v=96';
 
 const params = new URLSearchParams(location.search);
 const DEMO = params.has('demo');
@@ -2603,7 +2603,7 @@ async function boot() {
       if (!tinha || recarregou || (S.queue.length && !navigator.onLine)) return;
       recarregou = true; location.reload();
     });
-    navigator.serviceWorker.register('./sw.js?v=95', { updateViaCache: 'none' }).catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=96', { updateViaCache: 'none' }).catch(() => {});
   }
 }
 boot();
