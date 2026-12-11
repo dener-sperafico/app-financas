@@ -2575,7 +2575,66 @@ document.addEventListener('touchend', ev => {
   if (a) { ui.desliza = a.dataset.dir; swap(a.getAttribute('href')); }
 }, { passive: true });
 
+// Demonstração com dados de exemplo (?demo=exemplo): monta uma casa fictícia do zero, já configurada.
+// Usa as mesmas regras do app (recorrências, parcelas, faturas). Depois troca o endereço para ?demo=1,
+// para recarregar a página sem apagar o que a pessoa testou.
+async function montarExemplo() {
+  ['af_mock_db', 'af_mock_signed'].forEach(k => localStorage.removeItem(k));
+  try { localStorage.setItem(TUTORIAL_KEY, '1'); } catch { /* opcional */ }
+  B.db = { files: {} };
+  const lag = B._lag; B._lag = async () => {};
+  S.reset();
+  await B.signIn();
+  S.setUser({ email: 'ana@exemplo.com', name: 'Ana' });
+  const sp = await B.createSpreadsheet(M.seedRows(objToRow, S.user));
+  S.setSpreadsheet({ ...sp, name: 'Casa da Ana e do Lucas (exemplo)' });
+  await S.pull();
+  const h = hoje(), mes = monthOf(h), ant = addMonthKey(mes, -1);
+  const dia = (m, d) => `${m}-${String(d).padStart(2, '0')}`;
+  const ate = d => d <= h;
+  S.upsert('Config', { chave: 'saldo_inicial', valor: 1900 });
+  S.upsert('Config', { chave: 'data_saldo_inicial', valor: dia(mes, 1) });
+  S.upsert('Cartoes', { id: 'car_roxo', nome: 'Cartão roxo', titular: 'Ana', dia_fechamento: 3, dia_vencimento: 10, ativo: true });
+  S.upsert('Cartoes', { id: 'car_azul', nome: 'Cartão azul', titular: 'Lucas', dia_fechamento: 20, dia_vencimento: 27, ativo: true });
+  const orc = { cat_salario: 8400, cat_moradia: 2650, cat_mercado: 1500, cat_transporte: 600, cat_restaurantes: 500, cat_saude: 300, cat_assinaturas: 120, cat_lazer: 400, cat_compras: 450, cat_reserva: 1000 };
+  Array.from({ length: 14 }, (_, i) => addMonthKey(ant, i)).forEach(m => Object.entries(orc).forEach(([c, v]) => S.upsert('Orcamento', { categoria_id: c, mes: m, valor: v, origem: 'manual' })));
+  const novo = (descricao, valor, categoria_id, forma, data, extra = {}) => M.salvarNovo(S, {
+    tipo: (M.categoria ? M.categoria(S, categoria_id)?.tipo : null) || S.find('Categorias', categoria_id)?.tipo || 'saida',
+    descricao, valor, categoria_id, forma, cartao_id: extra.cartao || '', data, ...extra,
+  }, h);
+  // Recorrências mensais (começam no mês passado; as futuras ficam previstas).
+  novo('Salário Ana', 4800, 'cat_salario', 'pix', dia(ant, 5), { repeticao: 'mensal' });
+  novo('Salário Lucas', 3600, 'cat_salario', 'pix', dia(ant, 6), { repeticao: 'mensal' });
+  novo('Aluguel', 2100, 'cat_moradia', 'boleto', dia(ant, 10), { repeticao: 'mensal' });
+  novo('Luz', 180, 'cat_moradia', 'pix', dia(ant, 15), { repeticao: 'mensal' });
+  novo('Internet', 110, 'cat_moradia', 'debito', dia(ant, 18), { repeticao: 'mensal' });
+  novo('Streaming', 45, 'cat_assinaturas', 'cartao', dia(ant, 12), { repeticao: 'mensal', cartao: 'car_roxo' });
+  novo('Música', 22, 'cat_assinaturas', 'cartao', dia(ant, 14), { repeticao: 'mensal', cartao: 'car_azul' });
+  novo('Reserva de emergência', 1000, 'cat_reserva', 'pix', dia(ant, 28), { repeticao: 'mensal' });
+  novo('Sofá', 1800, 'cat_compras', 'cartao', dia(ant, 8), { repeticao: 'parcelada', vezes: 6, cartao: 'car_azul' });
+  novo('IPVA', 1900, 'cat_transporte', 'boleto', dia(addMonthKey(mes, 3), 15));
+  novo('Seguro do carro', 2400, 'cat_transporte', 'cartao', dia(addMonthKey(mes, 1), 22), { repeticao: 'parcelada', vezes: 4, cartao: 'car_roxo' });
+  // Gastos avulsos do mês passado e deste mês (só até hoje).
+  const avulsos = [
+    ['Mercado', 420, 'cat_mercado', 'cartao', 3, 'car_roxo'], ['Feira', 85, 'cat_mercado', 'pix', 7], ['Mercado', 310, 'cat_mercado', 'cartao', 14, 'car_azul'],
+    ['Padaria', 38, 'cat_mercado', 'pix', 19], ['Mercado', 265, 'cat_mercado', 'cartao', 24, 'car_roxo'],
+    ['Gasolina', 230, 'cat_transporte', 'cartao', 9, 'car_azul'], ['Uber', 42, 'cat_transporte', 'cartao', 16, 'car_roxo'], ['Gasolina', 210, 'cat_transporte', 'cartao', 25, 'car_azul'],
+    ['Jantar', 168, 'cat_restaurantes', 'cartao', 11, 'car_roxo'], ['Almoço', 64, 'cat_restaurantes', 'pix', 21], ['Ifood', 72, 'cat_restaurantes', 'cartao', 26, 'car_roxo'],
+    ['Farmácia', 58, 'cat_saude', 'pix', 13], ['Cinema', 76, 'cat_lazer', 'cartao', 17, 'car_azul'], ['Presente', 120, 'cat_compras', 'pix', 22],
+  ];
+  [ant, mes].forEach(m => avulsos.forEach(([d, v, c, f, n, cartao]) => {
+    const data = dia(m, Math.min(n, Number(lastDayOfMonth(m).slice(8))));
+    if (ate(data)) novo(d, m === mes ? round2(v * 0.9) : v, c, f, data, { cartao: cartao || '', situacao: 'confirmado' });
+  }));
+  // Faturas do mês passado já pagas.
+  S.get('Faturas').filter(f => f.data_vencimento < h).forEach(f => S.upsert('Faturas', { ...f, situacao: 'paga', data_pagamento: f.data_vencimento }));
+  await sync();
+  B._lag = lag;
+  history.replaceState(null, '', location.pathname + '?demo=1#/inicio');
+}
+
 async function boot() {
+  if (DEMO && params.get('demo') === 'exemplo') { try { await montarExemplo(); } catch (e) { console.error('Exemplo', e); } }
   // Voltando da tela do Google: termina o login antes de tudo.
   const volta = DEMO ? null : await B.voltaDoGoogle();
   if (volta?.aguardando) { ui.forceRender = true; render(); }
