@@ -1,6 +1,6 @@
 // Comunicação direta com o Google: login (Google Identity Services), Sheets, Drive e Picker.
-import { CONFIG } from './config.js?v=98';
-import { SHEETS } from './schema.js?v=98';
+import { CONFIG } from './config.js?v=99';
+import { SHEETS } from './schema.js?v=99';
 
 const TOKEN_KEY = 'af_token';
 const SESSAO_KEY = 'af_sessao';
